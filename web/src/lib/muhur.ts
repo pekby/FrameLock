@@ -163,9 +163,13 @@ export interface ChallengeWindow {
   /** Kodun ekranda olduğu ilk ve son saniye. */
   fromIndex: number
   toIndex: number
+  /** Kodun ekranda olduğu ilk saniyenin mühürlendiği blok. */
+  firstSealBlock: bigint
   /** Bu saniyelerin en geç mühürlendiği blok. */
   lastSealBlock: bigint
-  /** Pencere genişliği (blok): kod bloğu -> son mühür bloğu. */
+  /** Dar pencere (blok): kod bloğu -> ilk saniyenin mühür bloğu. */
+  firstWindowBlocks: bigint
+  /** Geniş pencere (blok): kod bloğu -> son mühür bloğu. */
   windowBlocks: bigint
 }
 
@@ -185,7 +189,9 @@ export function challengeWindows(sealsIn: SealRecord[]): ChallengeWindow[] {
         challengeBlock: s.challengeBlock,
         fromIndex: s.index,
         toIndex: s.index,
+        firstSealBlock: s.blockNumber,
         lastSealBlock: s.blockNumber,
+        firstWindowBlocks: s.blockNumber - s.challengeBlock,
         windowBlocks: s.blockNumber - s.challengeBlock,
       })
     }

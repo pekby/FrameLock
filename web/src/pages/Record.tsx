@@ -73,6 +73,8 @@ export default function Record() {
   const startedAt = useRef(0)
   const stopTimer = useRef<number | null>(null)
   const failedRef = useRef<Set<number>>(new Set())
+  /** Makbuzlardan öğrenilen en taze blok (yoklamadan genelde daha yeni). */
+  const receiptBlockRef = useRef<{ number: bigint; hash: Hex } | null>(null)
 
   // --- bakiye ---
   const refreshBalance = useCallback(async () => {
@@ -157,9 +159,16 @@ export default function Record() {
   )
 
   // --- canlılık kodu ---
+  const noteReceipt = useCallback((r: SealResult) => {
+    const cur = receiptBlockRef.current
+    if (!cur || r.blockNumber > cur.number) receiptBlockRef.current = { number: r.blockNumber, hash: r.blockHash }
+  }, [])
+
   const rotateChallenge = useCallback(
     (fromIndex: number) => {
-      const b = blockRef.current
+      const polled = blockRef.current
+      const fromReceipt = receiptBlockRef.current
+      const b = fromReceipt && (!polled || fromReceipt.number > polled.number) ? fromReceipt : polled
       if (!b) return
       const prev = challengeRef.current
       if (prev && b.number <= prev.block) return
@@ -188,20 +197,21 @@ export default function Record() {
     const sealer = sealerRef.current!
     sealer
       .seal(index, hash, bytes.length, challengeBlock)
-      .then((res) =>
+      .then((res) => {
+        noteReceipt(res)
         setRows((r) =>
           r.map((x) =>
             x.index === index
               ? { ...x, status: 'sealed', latencyMs: res.latencyMs, blockNumber: res.blockNumber, txHash: res.txHash }
               : x,
           ),
-        ),
-      )
+        )
+      })
       .catch(() => {
         failedRef.current.add(index)
         setRows((r) => r.map((x) => (x.index === index ? { ...x, status: 'failed' } : x)))
       })
-  }, [rotateChallenge])
+  }, [rotateChallenge, noteReceipt])
 
   // --- kaydı bitir ---
   const finish = useCallback(async () => {
@@ -269,6 +279,7 @@ export default function Record() {
     chBlocksRef.current = []
     nextIndex.current = 0
     challengeRef.current = null
+    receiptBlockRef.current = null
     failedRef.current = new Set()
     processing.current = Promise.resolve()
 
@@ -278,6 +289,8 @@ export default function Record() {
     try {
       const opened = await sealer.open(mimeRef.current.split(';')[0])
       setOpenInfo(opened)
+      receiptBlockRef.current = null
+      noteReceipt(opened)
     } catch (e) {
       setError(`Oturum açılamadı: ${e instanceof Error ? e.message : String(e)}`)
       setPhase('ready')
@@ -302,7 +315,7 @@ export default function Record() {
       setElapsed(s)
       if (s >= MAX_SECONDS) stop()
     }, 200)
-  }, [burner, finish, handleChunk, rotateChallenge, stop])
+  }, [burner, finish, handleChunk, noteReceipt, rotateChallenge, stop])
 
   // --- istatistikler ---
   const sealed = rows.filter((r) => r.status === 'sealed')

@@ -147,7 +147,7 @@ code { background: var(--bg-2); border: 1px solid var(--line); padding: 0.05em 0
 .windows { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .window { display: flex; gap: 14px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; cursor: pointer; }
 .window:hover { border-color: var(--accent); }
-.window-code { font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 1.5rem; letter-spacing: 0.06em; }
+.window-code { font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 1.5rem; letter-spacing: 0.06em; white-space: nowrap; }
 
 @media (max-width: 860px) {
   .record { grid-template-columns: 1fr; }

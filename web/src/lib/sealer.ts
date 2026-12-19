@@ -13,6 +13,7 @@ export interface SealResult {
   index: number
   txHash: Hex
   blockNumber: bigint
+  blockHash: Hex
   /** İmzadan makbuza kadar geçen süre. */
   latencyMs: number
   feeWei: bigint
@@ -135,6 +136,7 @@ export class Sealer {
         index,
         txHash: receipt.transactionHash,
         blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
         latencyMs: Math.round(performance.now() - started),
         feeWei: receipt.gasUsed * (receipt.effectiveGasPrice ?? this.maxFeePerGas),
       }

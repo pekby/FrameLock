@@ -149,5 +149,7 @@ describe('challengeWindows', () => {
     expect(w[0].challengeBlock).toBe(1000n)
     expect(w[0].lastSealBlock).toBe(1003n + 4n * 3n)
     expect(w[0].windowBlocks).toBe(15n)
+    expect(w[0].firstSealBlock).toBe(1003n)
+    expect(w[0].firstWindowBlocks).toBe(3n)
   })
 })

@@ -25,6 +25,16 @@ const VERDICT_TEXT: Record<VerifyResult['verdict'], { title: string; tone: 'ok' 
   gap: { title: 'Bazı saniyeler mühürlenmemiş', tone: 'warn' },
 }
 
+function tamperedText(r: VerifyResult): string {
+  if (r.firstBad === null) return 'Parçalar eşleşiyor ama kök özet tutmuyor.'
+  const bad = r.seconds.filter((x) => x.status !== 'ok').map((x) => x.index)
+  const allAfter = r.seconds.filter((x) => x.index >= (r.firstBad as number)).every((x) => x.status !== 'ok')
+  if (allAfter && bad.length > 1) return `${r.firstBad}. saniyeden itibaren zincirdeki mühürle uyuşmuyor.`
+  const okCount = r.seconds.length - bad.length
+  const list = bad.length <= 6 ? bad.map((i) => `${i}.`).join(', ') : `${bad.slice(0, 6).map((i) => `${i}.`).join(', ')}…`
+  return `${list} saniye değiştirilmiş; diğer ${okCount} saniye zincirdeki mühürle eşleşiyor.`
+}
+
 async function fetchSession(sid: Hex, from: bigint, to: bigint, onProgress: (p: number) => void): Promise<SessionData> {
   if (!REGISTRY) throw new Error('Kontrat adresi tanımlı değil.')
   const logs = []
@@ -261,10 +271,7 @@ export default function Verify() {
               <div className="verdict-detail">
                 {result.verdict === 'intact' &&
                   `${result.seconds.length} saniyenin tamamı zincirdeki mühürle eşleşiyor${result.rootOk ? ', kök özet de doğrulandı' : ''}.`}
-                {result.verdict === 'tampered' &&
-                  (result.firstBad !== null
-                    ? `${result.firstBad}. saniyeden itibaren zincirdeki mühürle uyuşmuyor.`
-                    : 'Parçalar eşleşiyor ama kök özet tutmuyor.')}
+                {result.verdict === 'tampered' && tamperedText(result)}
                 {result.verdict === 'truncated' && `${result.firstBad}. saniyeden sonrası dosyada yok.`}
                 {result.verdict === 'extended' && `Mühürlü ${result.seconds.length} saniyeden sonra ${result.extraBytes} bayt fazladan veri var.`}
                 {result.verdict === 'gap' && `${result.firstGap}. saniye zincire mühürlenmemiş; sonrası doğrulanamıyor.`}
@@ -319,10 +326,11 @@ export default function Verify() {
                     Saniye {w.fromIndex}–{w.toIndex}
                   </div>
                   <div className="muted small">
-                    Kod bloğu #{w.challengeBlock.toString()} → son mühür #{w.lastSealBlock.toString()}
+                    Kod bloğu #{w.challengeBlock.toString()} → ilk mühür #{w.firstSealBlock.toString()}
                   </div>
                   <div className="small">
-                    Pencere: <strong>{w.windowBlocks.toString()} blok</strong>
+                    Dar pencere: <strong>{w.firstWindowBlocks.toString()} blok</strong>
+                    <span className="muted"> · tüm aralık {w.windowBlocks.toString()} blok</span>
                   </div>
                 </div>
               </button>
