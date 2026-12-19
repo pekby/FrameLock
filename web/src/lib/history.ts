@@ -3,7 +3,8 @@ import type { Hex } from 'viem'
 
 export interface RecentSession {
   sid: Hex
-  kind: 'teslim' | 'iade'
+  /** onay: bu cihazdan karşı taraf olarak onaylanan kayıt */
+  kind: 'teslim' | 'iade' | 'onay'
   asset: string
   at: number
 }

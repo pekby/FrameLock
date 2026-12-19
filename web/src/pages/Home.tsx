@@ -43,7 +43,7 @@ const WHY = [
 ]
 
 const LIMITS = [
-  'Kadraj dışında olanı göremez. Çekim sırası bu yüzden sabit: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 7,5 saniye.',
+  'Kadraj dışında olanı göremez. Çekim sırası bu yüzden sabit: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 10 saniye.',
   'Hasarın kimden olduğuna karar vermez. Taraflara, eksperlere ve hakem heyetine tartışmasız bir başlangıç kaydı verir.',
   'Tarayıcı, kameranın gerçek olduğunu donanım düzeyinde kanıtlayamaz. Kâğıda yazılan kod önceden çekilmiş görüntüyü dışarıda bırakır; cihaz doğrulamalı uygulama ve C2PA sonraki adım.',
 ]

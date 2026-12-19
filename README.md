@@ -13,7 +13,7 @@ Sorun: kiralamada en sık anlaşmazlık teslim ve iadedeki hasar. Kiracının ç
 ## Akış
 
 1. **Teslim kaydı.** Tarayıcıda kamera açılır, plaka girilir. Kroki çekim sırasını gösterir; kayıt sırasında ekranda "Şimdi: Sağ yan" gibi bir yönlendirme belirir. `MediaRecorder` videoyu 1 saniyelik parçalara böler. Her parçanın SHA-256 özeti tarayıcıda hesaplanır ve hemen bir Monad işlemiyle (`seal`) zincire yazılır. Video cihazdan çıkmaz.
-2. **Canlılık kodu.** 15 saniyede bir, son Monad bloğunun hash'inden türetilen 4 haneli kod ekranda belirir. Kullanıcı kodu kâğıda yazıp kadraja tutar ve sesli okur. Kod blok üretilmeden önce bilinemez; önceden çekilmiş bir görüntüde olamaz.
+2. **Canlılık kodu.** 20 saniyede bir (60 saniyelik kayıtta 3 kez), son Monad bloğunun hash'inden türetilen 4 haneli kod ekranda belirir. Kullanıcı kodu kâğıda yazıp kadraja tutar ve sesli okur. Kod blok üretilmeden önce bilinemez; önceden çekilmiş bir görüntüde olamaz.
 3. **Kapanış ve karşı taraf onayı.** Kök özet (`rootHash`) yazılır. Ekranda QR belirir; karşı taraf kendi telefonuyla okutup `acknowledge` ile aynı kök özeti imzalar. Onay kayıt ekranında görünür.
 4. **İade kaydı.** Aynı plakayla açılır. Kontrat iadeyi yalnızca kapanmış, aynı varlık özetine sahip ve daha önce iadesi alınmamış bir teslim kaydına bağlar.
 5. **Doğrulama ve karşılaştırma.** Link açılır; oturum durumu kontrat depolamasından, mühürler olaylardan okunur. Video dosyası sayfaya bırakılır, zincirdeki boyutlara göre bölünüp tarayıcıda hash'lenir. Sonuç saniye saniye gösterilir. Karşılaştırma sayfası teslim ve iadeyi yan yana açar.
@@ -42,7 +42,7 @@ Plakanın kendisi zincire yazılmaz; `keccak256("muhur:asset:" + normalize(plaka
 
 ## Bilinen sınırlar
 
-- Kadraj dışını göremez. Bu yüzden çekim sırası sabit ve kayıt ekranı yönlendirir: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 7,5 saniye, kod 15 saniyede bir değişir.
+- Kadraj dışını göremez. Bu yüzden çekim sırası sabit ve kayıt ekranı yönlendirir: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 10 saniye, kod 20 saniyede bir değişir.
 - Hasarın kimden olduğuna karar vermez. Karar taraflarda, eksperde, hakem heyetinde kalır; onlara tartışmasız bir başlangıç kaydı verir.
 - Tarayıcı, kameranın gerçek olduğunu donanım düzeyinde kanıtlayamaz. Kâğıda yazılan kod önceden çekilmiş görüntüyü dışarıda bırakır. Sonraki adım: cihaz doğrulamalı yerel uygulama (Play Integrity / App Attest) ve C2PA.
 - Onaylayan adresin kime ait olduğu zincir dışında kalır. Gerçek üründe telefon doğrulaması ya da taraf adresinin önceden belirlenmesi gerekir.
@@ -55,7 +55,7 @@ Plakanın kendisi zincire yazılmaz; `keccak256("muhur:asset:" + normalize(plaka
 contracts/   MuhurRegistry.sol, solc-js ile derleme, yerel zincirde 11 test, deploy scripti
 web/         Vite + React + TypeScript + viem
   src/lib/        muhur.ts (hash zinciri, canlılık kodu, doğrulama, plaka özeti; testli), session.ts, sealer.ts, chain.ts, wallet.ts
-  src/pages/      Home, Record (teslim/iade), Ack (karşı taraf onayı), Verify, Compare
+  src/pages/      Home, Record (teslim/iade), Records (Kayıtlarım), Ack (karşı taraf onayı), Verify, Compare
   src/components/ SessionPanel, AckQr, Plate
   api/fund.ts     Vercel fonksiyonu: tarayıcı cüzdanına testnet MON gönderir (gaz sponsorluğu)
 ROADMAP.md   ilk plan
@@ -78,7 +78,7 @@ Remix ile deploy için: [contracts/README.md](contracts/README.md). Private key'
 2. Environment Variables:
    - `VITE_REGISTRY_ADDRESS` = deploy ettiğin adres
    - `OPERATOR_PRIVATE_KEY` = faucet'ten doldurulmuş **ayrı bir testnet cüzdanı** (kayıt yapanların tarayıcı cüzdanını otomatik doldurur)
-   - İsteğe bağlı: `FUND_AMOUNT_MON` (varsayılan 0.5), `VITE_MONAD_RPC` / `MONAD_RPC_URL` (salonda çok kişi kullanacaksa kendi RPC'niz)
+   - İsteğe bağlı: `FUND_AMOUNT_MON` (varsayılan 0.6), `VITE_MONAD_RPC` / `MONAD_RPC_URL` (salonda çok kişi kullanacaksa kendi RPC'niz)
 3. Deploy. Kamera için HTTPS gerekir; Vercel adresi HTTPS'tir.
 
 ### 3) Yerelde geliştir

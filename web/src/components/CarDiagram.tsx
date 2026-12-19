@@ -10,8 +10,8 @@ export const SHOTS = [
   { label: 'Gösterge', detail: 'kilometre ve yakıt', x: 150, y: 84 },
 ] as const
 
-/** Her çekim noktası için saniye (6 x 7,5 sn = 45 sn). */
-export const SECONDS_PER_SHOT = 7.5
+/** Her çekim noktası için saniye (6 x 10 sn = 60 sn). */
+export const SECONDS_PER_SHOT = 10
 
 interface Props {
   /** Şu an çekilen nokta (0-5); kayıt dışında null */

@@ -6,6 +6,7 @@ import Plate from '../components/Plate'
 import { addressUrl, short, txUrl } from '../lib/chain'
 import { assetRefOf, extractSid, normalizeAsset } from '../lib/muhur'
 import { Sealer, type SealResult } from '../lib/sealer'
+import { saveRecent } from '../lib/history'
 import { KIND_LABEL, useSession } from '../lib/session'
 import { fmtMon, getBalance, getBurner, requestFunding } from '../lib/wallet'
 
@@ -50,6 +51,7 @@ export default function Ack() {
     setSendError(null)
     try {
       setSent(await new Sealer(burner, sid).acknowledge(info.root))
+      saveRecent({ sid, kind: 'onay', asset: normalizeAsset(assetLabel), at: Date.now() })
     } catch (e) {
       setSendError(e instanceof Error ? e.message : String(e))
     } finally {

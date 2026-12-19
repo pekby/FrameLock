@@ -4,6 +4,7 @@ import Ack from './pages/Ack'
 import Compare from './pages/Compare'
 import Home from './pages/Home'
 import Record from './pages/Record'
+import Records from './pages/Records'
 import Verify from './pages/Verify'
 
 /** Her gezinmede kayıt sayfasını sıfırdan kurar (ör. teslimden sonra "İade kaydı yap"). */
@@ -22,6 +23,7 @@ export default function App() {
         </NavLink>
         <nav aria-label="Ana menü">
           <NavLink to="/kaydet">Kayıt yap</NavLink>
+          <NavLink to="/kayitlarim">Kayıtlarım</NavLink>
           <NavLink to="/dogrula">Doğrula</NavLink>
         </nav>
       </header>
@@ -29,6 +31,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/kaydet" element={<RecordRoute />} />
+          <Route path="/kayitlarim" element={<Records />} />
           <Route path="/dogrula" element={<Verify />} />
           <Route path="/v/:sid" element={<Verify />} />
           <Route path="/onay/:sid" element={<Ack />} />
