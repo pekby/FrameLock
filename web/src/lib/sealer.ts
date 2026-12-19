@@ -144,27 +144,27 @@ export class Sealer {
   }
 
   private async broadcast(raw: Hex, attempt = 0): Promise<TransactionReceipt> {
-    try {
-      if (this.syncSupported) {
-        try {
-          return await sendRawTransactionSync(publicClient, { serializedTransaction: raw, timeout: 10_000 })
-        } catch (e) {
-          if (isMethodMissing(e)) this.syncSupported = false
-          else throw e
-        }
+    const hash = keccak256(raw)
+    if (this.syncSupported) {
+      try {
+        return await sendRawTransactionSync(publicClient, { serializedTransaction: raw })
+      } catch (e) {
+        if (errText(e).includes('insufficient funds')) throw insufficient()
+        // İşlem zincire girmiş olabilir; girmemişse senkron yolu kapatıp normal gönderime düş.
+        const landed = await this.receiptIfLanded(hash, 1_500)
+        if (landed) return landed
+        this.syncSupported = false
+        console.warn('eth_sendRawTransactionSync kullanılamadı, normal gönderime geçiliyor:', errText(e).slice(0, 200))
       }
-      const hash = await publicClient.sendRawTransaction({ serializedTransaction: raw })
+    }
+    try {
+      await publicClient.sendRawTransaction({ serializedTransaction: raw })
       return await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 250, timeout: 20_000 })
     } catch (e) {
-      if (errText(e).includes('insufficient funds')) {
-        throw new Error('Tarayıcı cüzdanında yeterli MON yok. Cüzdanı doldurup tekrar deneyin.')
-      }
+      if (errText(e).includes('insufficient funds')) throw insufficient()
       // Yanıt kaybolmuş ama işlem zincire girmiş olabilir: önce hash'ten makbuza bak.
-      try {
-        return await publicClient.waitForTransactionReceipt({ hash: keccak256(raw), pollingInterval: 250, timeout: 3_000 })
-      } catch {
-        /* zincirde yok; yeniden gönder */
-      }
+      const landed = await this.receiptIfLanded(hash, 3_000)
+      if (landed) return landed
       // Aynı imzalı işlemi yeniden göndermek güvenlidir (aynı nonce, aynı hash).
       if (attempt < 3) {
         await new Promise((r) => setTimeout(r, 300 * (attempt + 1)))
@@ -173,6 +173,18 @@ export class Sealer {
       throw e
     }
   }
+
+  private async receiptIfLanded(hash: Hex, timeout: number): Promise<TransactionReceipt | null> {
+    try {
+      return await publicClient.waitForTransactionReceipt({ hash, pollingInterval: 250, timeout })
+    } catch {
+      return null
+    }
+  }
+}
+
+function insufficient() {
+  return new Error('Tarayıcı cüzdanında yeterli MON yok. Cüzdanı doldurup tekrar deneyin.')
 }
 
 function withHeadroom(gas: bigint): bigint {
@@ -186,10 +198,3 @@ function errText(e: unknown): string {
   }
   return String(e).toLowerCase()
 }
-
-function isMethodMissing(e: unknown): boolean {
-  const t = errText(e)
-  const code = (e as { code?: number; cause?: { code?: number } })?.code ?? (e as { cause?: { code?: number } })?.cause?.code
-  return code === -32601 || t.includes('method not found') || t.includes('does not exist') || t.includes('not supported')
-}
-

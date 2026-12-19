@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { isHex, parseEventLogs, type Address, type Hex } from 'viem'
+import { isHex, parseEventLogs, type Address, type Hex, type Log } from 'viem'
 import { addressUrl, blockUrl, ClosedEvent, LOG_RANGE, OpenedEvent, publicClient, REGISTRY, SealedEvent, short } from '../lib/chain'
 import { challengeCode, challengeWindows, spaced, verifyBytes, type ChallengeWindow, type SealRecord, type VerifyResult } from '../lib/muhur'
 import { registryAbi } from '../lib/registryAbi'
@@ -37,18 +37,30 @@ function tamperedText(r: VerifyResult): string {
 
 async function fetchSession(sid: Hex, from: bigint, to: bigint, onProgress: (p: number) => void): Promise<SessionData> {
   if (!REGISTRY) throw new Error('Kontrat adresi tanımlı değil.')
-  const logs = []
+  const logs: Log[] = []
   const total = to - from + 1n
-  for (let start = from; start <= to; start += LOG_RANGE) {
-    const end = start + LOG_RANGE - 1n > to ? to : start + LOG_RANGE - 1n
-    const part = await publicClient.getLogs({
-      address: REGISTRY,
-      events: [OpenedEvent, SealedEvent, ClosedEvent],
-      fromBlock: start,
-      toBlock: end,
-    })
-    logs.push(...part)
-    onProgress(Number(end - from + 1n) / Number(total))
+  let range = LOG_RANGE
+  for (let start = from; start <= to; ) {
+    const end = start + range - 1n > to ? to : start + range - 1n
+    try {
+      const part = await publicClient.getLogs({
+        address: REGISTRY,
+        events: [OpenedEvent, SealedEvent, ClosedEvent],
+        fromBlock: start,
+        toBlock: end,
+      })
+      logs.push(...part)
+      onProgress(Number(end - from + 1n) / Number(total))
+      start = end + 1n
+    } catch (e) {
+      // Sağlayıcı blok aralığını daha dar tutuyorsa aralığı yarıya indir.
+      const msg = String((e as Error)?.message ?? e).toLowerCase()
+      if (range > 10n && (msg.includes('range') || msg.includes('limit') || msg.includes('too many'))) {
+        range = range / 2n
+        continue
+      }
+      throw e
+    }
   }
   const parsed = parseEventLogs({ abi: registryAbi, logs }).filter((l) => (l.args as { sid?: Hex }).sid === sid)
   const opened = parsed.find((l) => l.eventName === 'Opened')
