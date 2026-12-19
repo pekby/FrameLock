@@ -1,0 +1,16 @@
+{
+  "name": "muhur-contracts",
+  "version": "1.0.0",
+  "scripts": {
+    "compile": "node scripts/compile.mjs",
+    "test": "node scripts/compile.mjs && node --test test/registry.test.mjs",
+    "deploy": "node scripts/compile.mjs && node scripts/deploy.mjs"
+  },
+  "devDependencies": {
+    "ganache": "^7.9.2",
+    "solc": "^0.8.28",
+    "viem": "^2.58.14"
+  },
+  "private": true,
+  "type": "module"
+}
