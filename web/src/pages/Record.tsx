@@ -12,8 +12,8 @@ import { Sealer, type SealResult } from '../lib/sealer'
 import { KIND_TESLIM, kindNum, readSession, recordedFiles, useSession, type KindName, type OnChainSession } from '../lib/session'
 import { fmtMon, fundFromInjected, getBalance, getBurner, requestFunding } from '../lib/wallet'
 
-const MAX_SECONDS = 30
-/** Kod 15 saniyede bir değişir: kâğıda yazıp kadraja tutmaya vakit kalsın (30 sn kayıtta 2 kod). */
+const MAX_SECONDS = 45
+/** Kod 15 saniyede bir değişir: kâğıda yazıp kadraja tutmaya vakit kalsın (45 sn kayıtta 3 kod). */
 const CHALLENGE_EVERY = 15
 const MIME_CANDIDATES = [
   'video/webm;codecs=vp9,opus',
@@ -166,7 +166,7 @@ export default function Record() {
     try {
       const [b, fees] = await Promise.all([getBalance(burner.address), publicClient.estimateFeesPerGas()])
       setBalance(b)
-      setNeeded(Sealer.estimateCost(MAX_SECONDS, 60_000n, fees.maxFeePerGas))
+      setNeeded(Sealer.estimateCost(MAX_SECONDS, 45_000n, fees.maxFeePerGas))
       return b
     } catch (e) {
       setError(`Monad ağına ulaşılamadı: ${e instanceof Error ? e.message : String(e)}`)
@@ -543,7 +543,7 @@ export default function Record() {
             {kind === 'iade' && pairSid && !pairMsg && <p className="form-ok">Teslim kaydı uygun. Kontrat bu iadeyi ona bağlayacak.</p>}
 
             <div className="form-block">
-              <span className="form-label">Çekim sırası: her nokta {SECONDS_PER_SHOT} saniye, aracın etrafında saat yönünde</span>
+              <span className="form-label">Çekim sırası: her nokta {SECONDS_PER_SHOT.toLocaleString('tr-TR')} saniye, aracın etrafında saat yönünde</span>
               <CarDiagram active={filming ? shot : null} done={filming ? shot : 0} />
             </div>
             <p className="form-note">
