@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Hex } from 'viem'
 import { addressUrl, blockUrl, short } from '../lib/chain'
-import { assetRefOf, normalizeAsset, spaced, verifyBytes, type VerifyResult } from '../lib/muhur'
+import { assetRefOf, dedupeSeals, normalizeAsset, spaced, verifyBytes, type VerifyResult } from '../lib/muhur'
 import { KIND_IADE, KIND_LABEL, recordedFiles, useSession, type OnChainSession } from '../lib/session'
 
 const VERDICT_TEXT: Record<VerifyResult['verdict'], { title: string; tone: 'ok' | 'bad' | 'warn' }> = {
@@ -63,6 +63,8 @@ export default function SessionPanel({ sid, assetLabel, title, compact, onInfo }
   const [fileUrl, setFileUrl] = useState<string | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
   const [autoLoaded, setAutoLoaded] = useState(false)
+  const [original, setOriginal] = useState<File | null>(null)
+  const [tamperedSec, setTamperedSec] = useState<number | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
 
@@ -90,11 +92,31 @@ export default function SessionPanel({ sid, assetLabel, title, compact, onInfo }
     [info, rawSeals],
   )
 
+  /** Demo: doğrulanmış dosyanın bir saniyesinde 16 baytı değiştirip yeniden doğrular. Zincirdeki mühür değişmez. */
+  const tamper = useCallback(async () => {
+    if (!original || !rawSeals) return
+    const seals = dedupeSeals(rawSeals).sort((a, b) => a.index - b.index)
+    if (seals.length < 2) return
+    const k = Math.min(3, seals.length - 1)
+    const bytes = new Uint8Array(await original.arrayBuffer())
+    const start = seals.slice(0, k).reduce((sum, x) => sum + x.size, 0) + Math.floor(seals[k].size / 2)
+    for (let i = start; i < Math.min(start + 16, bytes.length); i++) bytes[i] ^= 0xff
+    setTamperedSec(k)
+    await checkFile(new File([bytes], `kurcalanmis-${original.name}`, { type: original.type }))
+  }, [original, rawSeals, checkFile])
+
+  const restore = useCallback(async () => {
+    if (!original) return
+    setTamperedSec(null)
+    await checkFile(original)
+  }, [original, checkFile])
+
   // Bu sekmede kaydedilen dosya varsa otomatik doğrula.
   useEffect(() => {
     const f = recordedFiles.get(sid)
     if (f && rawSeals && !autoLoaded) {
       setAutoLoaded(true)
+      setOriginal(f)
       checkFile(f)
     }
   }, [sid, rawSeals, autoLoaded, checkFile])
@@ -201,7 +223,11 @@ export default function SessionPanel({ sid, assetLabel, title, compact, onInfo }
               e.preventDefault()
               setDragOver(false)
               const f = e.dataTransfer.files?.[0]
-              if (f) checkFile(f)
+              if (f) {
+                setOriginal(f)
+                setTamperedSec(null)
+                checkFile(f)
+              }
             }}
           >
             <input
@@ -210,7 +236,11 @@ export default function SessionPanel({ sid, assetLabel, title, compact, onInfo }
               hidden
               onChange={(e) => {
                 const f = e.target.files?.[0]
-                if (f) checkFile(f)
+                if (f) {
+                  setOriginal(f)
+                  setTamperedSec(null)
+                  checkFile(f)
+                }
               }}
             />
             <strong>{fileName ?? 'Video dosyasını buraya bırakın ya da seçin'}</strong>
@@ -232,6 +262,25 @@ export default function SessionPanel({ sid, assetLabel, title, compact, onInfo }
                 {result.verdict === 'extended' && `Mühürlü ${result.seconds.length} saniyeden sonra ${result.extraBytes} bayt fazladan veri var.`}
                 {result.verdict === 'gap' && `${result.firstGap}. saniye zincire mühürlenmemiş; sonrası doğrulanamıyor.`}
               </div>
+            </div>
+          )}
+
+          {result && original && (result.verdict === 'intact' || tamperedSec !== null) && (
+            <div className="tamper-demo">
+              {tamperedSec === null ? (
+                <button className="btn small" onClick={tamper}>
+                  Demo: bir saniyeyi kurcala ve tekrar doğrula
+                </button>
+              ) : (
+                <>
+                  <span className="muted small">
+                    Demo: dosyanın {tamperedSec}. saniyesinde 16 bayt değiştirildi; zincirdeki mühür aynı kaldı.
+                  </span>
+                  <button className="btn small ghost" onClick={restore}>
+                    Orijinal dosyaya dön
+                  </button>
+                </>
+              )}
             </div>
           )}
 
