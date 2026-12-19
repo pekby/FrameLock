@@ -1,5 +1,5 @@
 // npm run balance: deploy cüzdanının Monad testnet bakiyesini gösterir.
-import { createPublicClient, formatEther, http } from 'viem'
+import { createPublicClient, fallback, formatEther, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { monadTestnet } from 'viem/chains'
 import { loadKey } from './key.mjs'
@@ -9,8 +9,10 @@ if (!key) {
   console.error('Cüzdan yok. Önce: npm run wallet')
   process.exit(1)
 }
-const rpc = process.env.RPC_URL ?? monadTestnet.rpcUrls.default.http[0]
-const pub = createPublicClient({ chain: monadTestnet, transport: http(rpc) })
+// RPC_URL verilmezse herkese açık testnet RPC'leri arasında sırayla yedeğe geçilir (429'a karşı).
+const RPCS = process.env.RPC_URL ? [process.env.RPC_URL] : ['https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com', 'https://rpc.ankr.com/monad_testnet']
+const transport = () => (RPCS.length > 1 ? fallback(RPCS.map((u) => http(u, { retryCount: 0 })), { retryCount: 2 }) : http(RPCS[0]))
+const pub = createPublicClient({ chain: monadTestnet, transport: transport() })
 const address = privateKeyToAccount(key).address
 const [chainId, balance] = await Promise.all([pub.getChainId(), pub.getBalance({ address })])
 console.log(`Ağ: chain id ${chainId}${chainId === 10143 ? ' (Monad testnet)' : ''}`)

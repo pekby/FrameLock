@@ -1,21 +1,36 @@
 // Monad bağlantı ayarları. Değerler Vercel/yerel ortam değişkenlerinden gelir.
-import { createPublicClient, getAbiItem, http, isAddress, type Address, type Hex } from 'viem'
+import { createPublicClient, fallback, getAbiItem, http, isAddress, type Address, type Hex } from 'viem'
 import { monadTestnet } from 'viem/chains'
 import { registryAbi } from './registryAbi'
 
 export const chain = monadTestnet
-export const RPC_URL: string = import.meta.env.VITE_MONAD_RPC || monadTestnet.rpcUrls.default.http[0]
+/**
+ * RPC adresleri. Monad belgelerindeki herkese açık testnet RPC'leri saniyede ~20 istekle sınırlı;
+ * salonda herkes aynı IP'den bağlanınca 429 dönebilir. Bu yüzden sırayla yedeklere geçilir.
+ * VITE_MONAD_RPC virgülle ayrılmış bir liste olabilir; verilirse yalnızca o liste kullanılır.
+ */
+const DEFAULT_RPCS = ['https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com', 'https://rpc.ankr.com/monad_testnet']
+export const RPC_URLS: string[] = (import.meta.env.VITE_MONAD_RPC as string | undefined)
+  ? (import.meta.env.VITE_MONAD_RPC as string).split(',').map((u) => u.trim()).filter(Boolean)
+  : DEFAULT_RPCS
+export const RPC_URL: string = RPC_URLS[0]
 export const EXPLORER_URL: string = (import.meta.env.VITE_EXPLORER_URL || monadTestnet.blockExplorers.default.url).replace(/\/$/, '')
 
 const rawRegistry = import.meta.env.VITE_REGISTRY_ADDRESS as string | undefined
 export const REGISTRY: Address | null = rawRegistry && isAddress(rawRegistry) ? rawRegistry : null
 
-/** Monad bloğu ~300 ms; arayüzü canlı tutmak için 400 ms'de bir yoklarız. */
-export const POLL_MS = 400
+/** Monad bloğu ~400 ms; 600 ms'de bir yoklamak arayüzü canlı tutar, RPC sınırını da zorlamaz. */
+export const POLL_MS = 600
 
 export const publicClient = createPublicClient({
   chain,
-  transport: http(RPC_URL, { retryCount: 2, retryDelay: 150 }),
+  transport:
+    RPC_URLS.length > 1
+      ? fallback(
+          RPC_URLS.map((u) => http(u, { retryCount: 0 })),
+          { retryCount: 2, retryDelay: 200 },
+        )
+      : http(RPC_URL, { retryCount: 2, retryDelay: 150 }),
   pollingInterval: POLL_MS,
 })
 
