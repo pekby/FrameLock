@@ -3,7 +3,7 @@
 // - Gaz limiti bir kez ölçülür ve sıkı tutulur: Monad ücreti gaz limitine göre keser.
 // - Gönderim eth_sendRawTransactionSync ile yapılır: tek çağrıda makbuz döner; desteklenmezse
 //   eth_sendRawTransaction + makbuz yoklamasına düşer.
-import { encodeFunctionData, keccak256, type Address, type Hex, type TransactionReceipt } from 'viem'
+import { createPublicClient, encodeFunctionData, fallback, http, keccak256, type Address, type Hex, type TransactionReceipt } from 'viem'
 import type { PrivateKeyAccount } from 'viem/accounts'
 import { sendRawTransactionSync } from 'viem/actions'
 import { chain, publicClient, REGISTRY } from './chain'
@@ -19,6 +19,17 @@ export interface SealResult {
   latencyMs: number
   feeWei: bigint
 }
+
+/**
+ * eth_sendRawTransactionSync'i Monad'ın kendi RPC'leri destekliyor; okumalar yedek RPC'lere gidebilir ama
+ * anlık makbuz için gönderim doğrudan bunlara yapılır. Yerel/özel RPC verilmişse (VITE_MONAD_RPC) o kullanılır.
+ */
+const syncClient = import.meta.env.VITE_MONAD_RPC
+  ? publicClient
+  : createPublicClient({
+      chain,
+      transport: fallback(['https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com'].map((u) => http(u, { retryCount: 0 }))),
+    })
 
 const GAS_HEADROOM_NUM = 13n // %30 pay
 const GAS_HEADROOM_DEN = 10n
@@ -192,7 +203,7 @@ export class Sealer {
     const hash = keccak256(raw)
     if (this.syncSupported) {
       try {
-        return await sendRawTransactionSync(publicClient, { serializedTransaction: raw })
+        return await sendRawTransactionSync(syncClient, { serializedTransaction: raw })
       } catch (e) {
         if (errText(e).includes('insufficient funds')) throw insufficient()
         // İşlem zincire girmiş olabilir; girmemişse senkron yolu kapatıp normal gönderime düş.

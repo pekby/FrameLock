@@ -294,6 +294,7 @@ a.chip:hover { border-color: var(--rule-strong); }
 .verdict.ok .verdict-title { color: var(--ok); }
 .verdict.bad .verdict-title { color: var(--bad); }
 .verdict.warn .verdict-title { color: var(--warn); }
+.tamper-demo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 12px; }
 .verify-video { width: 100%; max-height: 460px; margin-top: 14px; border-radius: 3px; background: #000; }
 .windows { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .window { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 3px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer; }
