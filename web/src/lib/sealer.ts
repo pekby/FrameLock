@@ -8,6 +8,7 @@ import type { PrivateKeyAccount } from 'viem/accounts'
 import { sendRawTransactionSync } from 'viem/actions'
 import { chain, publicClient, REGISTRY } from './chain'
 import { registryAbi } from './registryAbi'
+import { explainRevert } from './session'
 
 export interface SealResult {
   index: number
@@ -43,8 +44,11 @@ export class Sealer {
     this.to = REGISTRY
   }
 
-  /** Ücretleri ve nonce'u alır, oturumu açar, seal() için gazı ölçer. */
-  async open(mimeType: string): Promise<SealResult> {
+  private initialized = false
+
+  /** Ücretleri ve nonce'u bir kez alır. */
+  private async init() {
+    if (this.initialized) return
     const [fees, nonce] = await Promise.all([
       publicClient.estimateFeesPerGas(),
       publicClient.getTransactionCount({ address: this.account.address, blockTag: 'pending' }),
@@ -52,16 +56,56 @@ export class Sealer {
     this.maxFeePerGas = fees.maxFeePerGas
     this.maxPriorityFeePerGas = fees.maxPriorityFeePerGas
     this.nonce = nonce
+    this.initialized = true
+  }
 
-    const openData = encodeFunctionData({ abi: registryAbi, functionName: 'open', args: [this.sid, mimeType] })
-    const openGas = await publicClient.estimateGas({ account: this.account.address, to: this.to, data: openData })
-    const res = await this.sendSigned(-1, openData, withHeadroom(openGas))
+  /**
+   * Gazı kontrat ABI'siyle ölçer: kural ihlali varsa (ör. plaka uyuşmazlığı) işlem gönderilmeden
+   * Türkçe açıklamayla hata verir.
+   */
+  private async estimate(functionName: 'open' | 'close' | 'acknowledge', args: readonly unknown[]): Promise<bigint> {
+    try {
+      const gas = await publicClient.estimateContractGas({
+        address: this.to,
+        abi: registryAbi,
+        functionName,
+        args: args as never,
+        account: this.account.address,
+      })
+      return withHeadroom(gas)
+    } catch (e) {
+      const tr = explainRevert(e)
+      if (tr) throw new Error(tr)
+      if (errText(e).includes('insufficient funds')) throw insufficient()
+      throw e
+    }
+  }
+
+  /**
+   * Oturumu açar ve seal() için gazı ölçer.
+   * @param kind 0 teslim, 1 iade  @param assetRef plaka/seri no özeti  @param pairSid iade için teslim oturumu
+   */
+  async open(mimeType: string, kind: number, assetRef: Hex, pairSid: Hex): Promise<SealResult> {
+    await this.init()
+    const args = [this.sid, kind, assetRef, pairSid, mimeType] as const
+    const gas = await this.estimate('open', args)
+    const openData = encodeFunctionData({ abi: registryAbi, functionName: 'open', args })
+    const res = await this.sendSigned(-1, openData, gas)
     this.openBlock = res.blockNumber
 
     const sampleData = this.sealData(0, `0x${'ab'.repeat(32)}`, 1_000_000, 1n)
     const est = await publicClient.estimateGas({ account: this.account.address, to: this.to, data: sampleData })
     this.gasSeal = withHeadroom(est)
     return res
+  }
+
+  /** Karşı taraf onayı: kapanmış kaydın kök özetini bu cüzdanla imzalar. */
+  async acknowledge(rootHash: Hex): Promise<SealResult> {
+    await this.init()
+    const args = [this.sid, rootHash] as const
+    const gas = await this.estimate('acknowledge', args)
+    const data = encodeFunctionData({ abi: registryAbi, functionName: 'acknowledge', args })
+    return this.sendSigned(-3, data, gas)
   }
 
   /** Tahmini oturum maliyeti (bakiye kontrolü için). */
@@ -86,8 +130,9 @@ export class Sealer {
 
   async close(count: number, rootHash: Hex): Promise<SealResult> {
     await this.drain()
-    const data = encodeFunctionData({ abi: registryAbi, functionName: 'close', args: [this.sid, count, rootHash] })
-    const gas = withHeadroom(await publicClient.estimateGas({ account: this.account.address, to: this.to, data }))
+    const args = [this.sid, count, rootHash] as const
+    const gas = await this.estimate('close', args)
+    const data = encodeFunctionData({ abi: registryAbi, functionName: 'close', args })
     const res = await this.sendSigned(-2, data, gas)
     this.closeBlock = res.blockNumber
     return res
