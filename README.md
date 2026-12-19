@@ -42,7 +42,7 @@ Plakanın kendisi zincire yazılmaz; `keccak256("muhur:asset:" + normalize(plaka
 
 ## Bilinen sınırlar
 
-- Kadraj dışını göremez. Bu yüzden çekim sırası sabit ve kayıt ekranı yönlendirir: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 5 saniye ve kendi canlılık koduyla.
+- Kadraj dışını göremez. Bu yüzden çekim sırası sabit ve kayıt ekranı yönlendirir: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 7,5 saniye, kod 15 saniyede bir değişir.
 - Hasarın kimden olduğuna karar vermez. Karar taraflarda, eksperde, hakem heyetinde kalır; onlara tartışmasız bir başlangıç kaydı verir.
 - Tarayıcı, kameranın gerçek olduğunu donanım düzeyinde kanıtlayamaz. Kâğıda yazılan kod önceden çekilmiş görüntüyü dışarıda bırakır. Sonraki adım: cihaz doğrulamalı yerel uygulama (Play Integrity / App Attest) ve C2PA.
 - Onaylayan adresin kime ait olduğu zincir dışında kalır. Gerçek üründe telefon doğrulaması ya da taraf adresinin önceden belirlenmesi gerekir.
@@ -78,7 +78,7 @@ Remix ile deploy için: [contracts/README.md](contracts/README.md). Private key'
 2. Environment Variables:
    - `VITE_REGISTRY_ADDRESS` = deploy ettiğin adres
    - `OPERATOR_PRIVATE_KEY` = faucet'ten doldurulmuş **ayrı bir testnet cüzdanı** (kayıt yapanların tarayıcı cüzdanını otomatik doldurur)
-   - İsteğe bağlı: `FUND_AMOUNT_MON` (varsayılan 0.3), `VITE_MONAD_RPC` / `MONAD_RPC_URL` (salonda çok kişi kullanacaksa kendi RPC'niz)
+   - İsteğe bağlı: `FUND_AMOUNT_MON` (varsayılan 0.5), `VITE_MONAD_RPC` / `MONAD_RPC_URL` (salonda çok kişi kullanacaksa kendi RPC'niz)
 3. Deploy. Kamera için HTTPS gerekir; Vercel adresi HTTPS'tir.
 
 ### 3) Yerelde geliştir

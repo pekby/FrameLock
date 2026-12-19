@@ -1,7 +1,7 @@
 // Vercel sunucusuz fonksiyonu: tarayıcı cüzdanına testnet MON gönderir.
 // Ortam değişkenleri (Vercel → Settings → Environment Variables):
 //   OPERATOR_PRIVATE_KEY  (zorunlu) faucet'ten doldurulmuş testnet cüzdanının anahtarı
-//   FUND_AMOUNT_MON       (isteğe bağlı, varsayılan 0.3)
+//   FUND_AMOUNT_MON       (isteğe bağlı, varsayılan 0.5)
 //   MONAD_RPC_URL         (isteğe bağlı)
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { createPublicClient, createWalletClient, fallback, http, isAddress, parseEther, type Address, type Hex } from 'viem'
@@ -26,7 +26,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const last = recent.get(key) ?? 0
   if (Date.now() - last < COOLDOWN_MS) return res.status(429).json({ error: 'Bu adres az önce dolduruldu; bir dakika bekleyin.' })
 
-  const amount = parseEther(process.env.FUND_AMOUNT_MON ?? '0.3')
+  const amount = parseEther(process.env.FUND_AMOUNT_MON ?? '0.5')
   // MONAD_RPC_URL verilmezse herkese açık testnet RPC'leri arasında sırayla yedeğe geçilir (429'a karşı).
   const rpcs = process.env.MONAD_RPC_URL
     ? process.env.MONAD_RPC_URL.split(',').map((u) => u.trim())

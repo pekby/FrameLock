@@ -50,7 +50,7 @@ export async function requestFunding(address: Address): Promise<{ funded: boolea
 type Eip1193 = { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> }
 
 /** Yedek yol: kullanıcının MetaMask vb. cüzdanından tarayıcı cüzdanına MON gönderir. */
-export async function fundFromInjected(to: Address, amountMon = '0.3'): Promise<Hex> {
+export async function fundFromInjected(to: Address, amountMon = '0.5'): Promise<Hex> {
   const eth = (window as unknown as { ethereum?: Eip1193 }).ethereum
   if (!eth) throw new Error('Tarayıcıda bir cüzdan eklentisi (MetaMask vb.) bulunamadı.')
   const [from] = (await eth.request({ method: 'eth_requestAccounts' })) as Address[]
