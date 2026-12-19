@@ -10,7 +10,7 @@ if (!key) {
   process.exit(1)
 }
 // RPC_URL verilmezse herkese açık testnet RPC'leri arasında sırayla yedeğe geçilir (429'a karşı).
-const RPCS = process.env.RPC_URL ? [process.env.RPC_URL] : ['https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com', 'https://rpc.ankr.com/monad_testnet', 'https://monad-testnet.drpc.org']
+const RPCS = process.env.RPC_URL ? [process.env.RPC_URL] : ['https://monad-testnet.drpc.org', 'https://rpc.ankr.com/monad_testnet', 'https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com']
 const transport = () => (RPCS.length > 1 ? fallback(RPCS.map((u) => http(u, { retryCount: 0 })), { retryCount: 2 }) : http(RPCS[0]))
 const pub = createPublicClient({ chain: monadTestnet, transport: transport() })
 const address = privateKeyToAccount(key).address

@@ -4,7 +4,7 @@
 //   FUND_AMOUNT_MON       (isteğe bağlı, varsayılan 0.3)
 //   MONAD_RPC_URL         (isteğe bağlı)
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { createPublicClient, createWalletClient, http, isAddress, parseEther, type Address, type Hex } from 'viem'
+import { createPublicClient, createWalletClient, fallback, http, isAddress, parseEther, type Address, type Hex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { monadTestnet } from 'viem/chains'
 
@@ -27,15 +27,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (Date.now() - last < COOLDOWN_MS) return res.status(429).json({ error: 'Bu adres az önce dolduruldu; bir dakika bekleyin.' })
 
   const amount = parseEther(process.env.FUND_AMOUNT_MON ?? '0.3')
-  const rpc = process.env.MONAD_RPC_URL || monadTestnet.rpcUrls.default.http[0]
-  const pub = createPublicClient({ chain: monadTestnet, transport: http(rpc) })
+  // MONAD_RPC_URL verilmezse herkese açık testnet RPC'leri arasında sırayla yedeğe geçilir (429'a karşı).
+  const rpcs = process.env.MONAD_RPC_URL
+    ? process.env.MONAD_RPC_URL.split(',').map((u) => u.trim())
+    : ['https://monad-testnet.drpc.org', 'https://rpc.ankr.com/monad_testnet', 'https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com']
+  const transport = () => (rpcs.length > 1 ? fallback(rpcs.map((u) => http(u, { retryCount: 0 })), { retryCount: 2 }) : http(rpcs[0]))
+  const pub = createPublicClient({ chain: monadTestnet, transport: transport() })
 
   try {
     const balance = await pub.getBalance({ address: address as Address })
     if (balance >= amount) return res.status(200).json({ funded: false, reason: 'Bakiye zaten yeterli.' })
 
     recent.set(key, Date.now())
-    const wallet = createWalletClient({ account: privateKeyToAccount(pk), chain: monadTestnet, transport: http(rpc) })
+    const wallet = createWalletClient({ account: privateKeyToAccount(pk), chain: monadTestnet, transport: transport() })
     // Aynı örnekteki istekler sıraya girer ki operatör nonce'u çakışmasın.
     const send = async (): Promise<Hex> => {
       for (let attempt = 0; ; attempt++) {
