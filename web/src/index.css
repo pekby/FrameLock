@@ -307,6 +307,18 @@ a.chip:hover { border-color: var(--rule-strong); }
 .ack .lead-sm { color: var(--ink-2); }
 .ack-action { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 16px; }
 
+/* Kayıtlarım */
+.records-head { margin-bottom: 18px; }
+.records-head h1 { margin-bottom: 8px; }
+.record-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.record-item { display: grid; gap: 12px; margin: 0; }
+.record-main-line { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.kind-badge { font-weight: 700; padding: 4px 12px; border-radius: 999px; font-size: 0.9rem; }
+.kind-badge.teslim { background: var(--coral-tint); color: #8a2f1c; }
+.kind-badge.iade { background: var(--teal-tint); color: #0f5c48; }
+.kind-badge.onay { background: var(--sun-tint); color: #7a5200; }
+
 /* Karşılaştırma */
 .compare-head { display: grid; gap: 12px; justify-items: start; margin-bottom: 20px; }
 .compare-art { width: 230px; border-radius: 14px; padding: 6px 10px; }
@@ -336,7 +348,9 @@ a.chip:hover { border-color: var(--rule-strong); }
   .diagram-svg { max-width: 300px; margin: 0 auto; }
 }
 @media (max-width: 520px) {
-  .topbar nav a { padding: 7px 8px; }
+  .topbar nav a { padding: 7px 6px; font-size: 0.92rem; }
+  .topbar nav { gap: 2px; }
+  .brand { font-size: 1.1rem; gap: 8px; }
   .cta .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

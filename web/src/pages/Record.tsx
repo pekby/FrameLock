@@ -12,9 +12,9 @@ import { Sealer, type SealResult } from '../lib/sealer'
 import { KIND_TESLIM, kindNum, readSession, recordedFiles, useSession, type KindName, type OnChainSession } from '../lib/session'
 import { fmtMon, fundFromInjected, getBalance, getBurner, requestFunding } from '../lib/wallet'
 
-const MAX_SECONDS = 45
-/** Kod 15 saniyede bir değişir: kâğıda yazıp kadraja tutmaya vakit kalsın (45 sn kayıtta 3 kod). */
-const CHALLENGE_EVERY = 15
+const MAX_SECONDS = 60
+/** Kod 20 saniyede bir değişir: kâğıda yazıp kadraja tutmaya vakit kalsın (60 sn kayıtta 3 kod). */
+const CHALLENGE_EVERY = 20
 const MIME_CANDIDATES = [
   'video/webm;codecs=vp9,opus',
   'video/webm;codecs=vp8,opus',
@@ -628,6 +628,9 @@ export default function Record() {
                       Teslimle karşılaştır
                     </Link>
                   )}
+                  <Link className="btn ghost" to="/kayitlarim">
+                    Kayıtlarım
+                  </Link>
                   <button className="btn ghost" onClick={() => navigate('/kaydet')}>
                     Yeni teslim kaydı
                   </button>
