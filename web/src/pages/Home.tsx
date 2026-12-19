@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArtAck, ArtCompare, ArtShoot } from '../components/Art'
+import { ParkingScene, RoadStrip } from '../components/Cars'
 import { LOG_RANGE, publicClient, REGISTRY, SealedEvent } from '../lib/chain'
 import { useLatestBlock } from '../lib/hooks'
 import { challengeCode } from '../lib/muhur'
@@ -7,15 +9,21 @@ import { challengeCode } from '../lib/muhur'
 const STEPS = [
   {
     title: 'Teslimde çekin',
-    body: 'Aracın etrafında dönerek en fazla 30 saniyelik kayıt yapın. Her saniyenin özeti o saniye zincire yazılır. Ekrandaki kodu kâğıda yazıp kadraja tutarsınız.',
+    body: 'Aracın etrafında saat yönünde dönün: ön, sağ yan, arka, sol yan, iç mekân, gösterge. Her saniyenin özeti o saniye zincire yazılır; ekrandaki kodu kâğıda yazıp kadraja tutarsınız.',
+    art: ArtShoot,
+    tone: 'coral',
   },
   {
     title: 'Karşı taraf onaylar',
-    body: 'Yanınızdaki kişi QR kodu kendi telefonuyla okutur ve kaydın kök özetini imzalar. Artık "bu video sonradan çekildi" denemez.',
+    body: 'Ofis çalışanı ya da kiracı, QR kodu kendi telefonuyla okutup kaydı imzalar. Artık "bu video sonradan çekildi" denemez.',
+    art: ArtAck,
+    tone: 'teal',
   },
   {
     title: 'İadede karşılaştırın',
-    body: 'İade kaydı yalnızca aynı plakalı, kapanmış teslim kaydına bağlanır. İki video yan yana açılır, her saniyenin zincirdeki karşılığı görünür.',
+    body: 'İade kaydı yalnızca aynı plakalı, kapanmış teslim kaydına bağlanır. İki video yan yana açılır; çizik teslimde var mıydı, saniyesiyle görünür.',
+    art: ArtCompare,
+    tone: 'sun',
   },
 ]
 
@@ -35,7 +43,7 @@ const WHY = [
 ]
 
 const LIMITS = [
-  'Kadraj dışında olanı göremez. Çekim sırası bu yüzden sabit: dört köşe, tavan, iç mekân, göstergeler.',
+  'Kadraj dışında olanı göremez. Çekim sırası bu yüzden sabit: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 5 saniye.',
   'Hasarın kimden olduğuna karar vermez. Taraflara, eksperlere ve hakem heyetine tartışmasız bir başlangıç kaydı verir.',
   'Tarayıcı, kameranın gerçek olduğunu donanım düzeyinde kanıtlayamaz. Kâğıda yazılan kod önceden çekilmiş görüntüyü dışarıda bırakır; cihaz doğrulamalı uygulama ve C2PA sonraki adım.',
 ]
@@ -64,53 +72,53 @@ export default function Home() {
 
   return (
     <div className="home">
-      <section className="hero">
-        <div className="hero-text">
-          <h1>Teslimde ne gördüyseniz, iadede o konuşulsun.</h1>
-          <p className="lead">
-            Araç ya da ekipman teslim edilirken çekilen videonun her saniyesi, çekim sürerken Monad'a mühürlenir. Karşı taraf kendi telefonundan
-            onaylar. İadede iki kayıt yan yana açılır ve "bu çizik zaten vardı" tartışması kanıta dayanır.
-          </p>
-          <div className="cta">
-            <Link className="btn primary big" to="/kaydet">
-              Teslim kaydı başlat
-            </Link>
-            <Link className="btn big" to="/dogrula">
-              Bir kaydı doğrula
-            </Link>
+      <section className="hero-band">
+        <div className="hero">
+          <div className="hero-text">
+            <h1>Teslimde ne gördüyseniz, iadede o konuşulsun.</h1>
+            <p className="lead">
+              Kiralık aracı teslim alırken etrafında dönerek çektiğiniz video, çekim sürerken saniye saniye Monad'a mühürlenir. Karşı taraf kendi
+              telefonundan onaylar. İadede iki kayıt yan yana açılır ve "bu çizik zaten vardı" tartışması kanıta dayanır.
+            </p>
+            <div className="cta">
+              <Link className="btn sun big" to="/kaydet">
+                Teslim kaydı başlat
+              </Link>
+              <Link className="btn on-dark big" to="/dogrula">
+                Bir kaydı doğrula
+              </Link>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <ParkingScene />
+            <figure className="live-code" aria-live="off">
+              <figcaption>Şu an kâğıda yazılacak kod</figcaption>
+              <div className="live-digits num" key={code ?? 'yok'}>
+                {code ? code.split('').map((d, i) => <span key={i}>{d}</span>) : <span className="muted">····</span>}
+              </div>
+              <p className="live-meta">
+                {error
+                  ? 'Monad ağına ulaşılamadı.'
+                  : block
+                    ? `Monad bloğu ${block.number.toLocaleString('tr-TR')}. Her yeni blokta değişir${msPerBlock ? `, şu an ${msPerBlock} ms'de bir` : ''}.`
+                    : 'Monad bloğu bekleniyor…'}
+              </p>
+              {REGISTRY && recentSeals !== null && <p className="live-meta">Son 100 blokta {recentSeals} saniye mühürlendi.</p>}
+            </figure>
           </div>
         </div>
-
-        <figure className="live-code" aria-live="off">
-          <figcaption>Şu an kâğıda yazılacak kod</figcaption>
-          <div className="live-digits num" key={code ?? 'yok'}>
-            {code ? code.split('').map((d, i) => <span key={i}>{d}</span>) : <span className="muted">····</span>}
-          </div>
-          <p className="live-meta">
-            {error
-              ? "Monad ağına ulaşılamadı."
-              : block
-                ? `Monad bloğu ${block.number.toLocaleString('tr-TR')}. Her yeni blokta değişir ve önceden bilinemez.`
-                : 'Monad bloğu bekleniyor…'}
-          </p>
-          <dl className="live-stats">
-            <div>
-              <dt>Ölçülen blok aralığı</dt>
-              <dd className="num">{msPerBlock ? `${msPerBlock} ms` : '…'}</dd>
-            </div>
-            <div>
-              <dt>Son 100 blokta mühürlenen saniye</dt>
-              <dd className="num">{REGISTRY ? (recentSeals ?? '…') : '—'}</dd>
-            </div>
-          </dl>
-        </figure>
       </section>
+      <RoadStrip />
 
       <section className="section">
         <h2>Nasıl işler</h2>
         <ol className="steps">
           {STEPS.map((s) => (
             <li key={s.title} className="step">
+              <div className={`step-art ${s.tone}`}>
+                <s.art />
+              </div>
               <h3>{s.title}</h3>
               <p>{s.body}</p>
             </li>
@@ -118,7 +126,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="section two-col">
+      <section className="section two-col tint">
         <div>
           <h2>Neden Monad</h2>
           <p className="muted">Tek bir kaydın saniyede bir işlemi her zinciri taşır. Fark, kanıtın ne kadar dar bir zamana sıkıştığında ve o zamanı kimin tuttuğunda.</p>

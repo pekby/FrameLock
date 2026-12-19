@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { zeroHash, type Hex } from 'viem'
 import AckQr from '../components/AckQr'
+import CarDiagram, { SECONDS_PER_SHOT, SHOTS } from '../components/CarDiagram'
 import Plate from '../components/Plate'
 import { addressUrl, publicClient, REGISTRY, short, txUrl } from '../lib/chain'
 import { listRecent, saveRecent } from '../lib/history'
@@ -20,7 +21,6 @@ const MIME_CANDIDATES = [
   'video/mp4;codecs=avc1,mp4a',
   'video/mp4',
 ]
-const SHOT_LIST = ['Dört köşe, önden başlayıp etrafında dönerek', 'Tavan, camlar ve jantlar', 'İç mekân ve koltuklar', 'Kilometre ve yakıt göstergesi']
 
 type Phase = 'setup' | 'ready' | 'opening' | 'recording' | 'closing' | 'done' | 'error'
 
@@ -381,6 +381,8 @@ export default function Record() {
   const lastLatency = sealed.length ? (sealed[sealed.length - 1].latencyMs ?? null) : null
   const failedCount = rows.filter((r) => r.status === 'failed').length
   const editable = phase === 'setup' || phase === 'ready'
+  const filming = phase === 'recording' || phase === 'closing'
+  const shot = Math.min(SHOTS.length - 1, Math.floor(elapsed / SECONDS_PER_SHOT))
   const canShare = done && typeof navigator.canShare === 'function' && navigator.canShare({ files: [done.file] })
 
   if (!REGISTRY) {
@@ -419,6 +421,12 @@ export default function Record() {
               <div className="challenge-meta">
                 Monad bloğu {challenge.block.toLocaleString('tr-TR')}, {CHALLENGE_EVERY} saniyede bir yenilenir
               </div>
+            </div>
+          )}
+
+          {phase === 'recording' && (
+            <div className="shot-now" aria-live="polite">
+              Şimdi: <strong>{SHOTS[shot].label}</strong>
             </div>
           )}
 
@@ -505,13 +513,9 @@ export default function Record() {
             {pairMsg && kind === 'iade' && <p className={pairSid && pairInfo !== undefined ? 'form-error' : 'form-note'}>{pairMsg}</p>}
             {kind === 'iade' && pairSid && !pairMsg && <p className="form-ok">Teslim kaydı uygun. Kontrat bu iadeyi ona bağlayacak.</p>}
 
-            <div className="form-row top">
-              <span className="form-label">Çekim sırası</span>
-              <ol className="shotlist">
-                {SHOT_LIST.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ol>
+            <div className="form-block">
+              <span className="form-label">Çekim sırası: her nokta {SECONDS_PER_SHOT} saniye, aracın etrafında saat yönünde</span>
+              <CarDiagram active={filming ? shot : null} done={filming ? shot : 0} />
             </div>
             <p className="form-note">
               Kayıt sırasında ekranda 4 haneli bir kod belirir. Kodu kâğıda yazıp kadraja tutun ve sesli okuyun. Kod son Monad bloğundan

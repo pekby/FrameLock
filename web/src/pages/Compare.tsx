@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import type { Hex } from 'viem'
+import { ArtCompare } from '../components/Art'
 import Plate from '../components/Plate'
 import SessionPanel from '../components/SessionPanel'
 import { extractSid, normalizeAsset } from '../lib/muhur'
@@ -42,6 +43,9 @@ export default function Compare() {
   return (
     <div className="compare-page">
       <header className="compare-head">
+        <div className="compare-art sun">
+          <ArtCompare />
+        </div>
         <h1>Teslim ve iade</h1>
         {assetLabel && <Plate label={assetLabel} size="lg" />}
         <p className="muted">

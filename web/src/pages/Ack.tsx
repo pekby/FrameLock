@@ -1,6 +1,7 @@
 // Karşı taraf onayı: kaydı yapan cihaz dışındaki telefon, kapanmış kaydın kök özetini imzalar.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ArtAck } from '../components/Art'
 import Plate from '../components/Plate'
 import { addressUrl, short, txUrl } from '../lib/chain'
 import { assetRefOf, extractSid, normalizeAsset } from '../lib/muhur'
@@ -65,6 +66,9 @@ export default function Ack() {
 
   return (
     <section className="sheet narrow ack">
+      <div className="sheet-art teal">
+        <ArtAck />
+      </div>
       <h2>{info ? `${KIND_LABEL[info.kind]} kaydını onayla` : 'Kaydı onayla'}</h2>
       <p className="lead-sm">
         Kayıt yapılırken yanında bulundunuz ve videoyu gördünüz mü? Onayınız, bu kaydın kök özetini sizin cüzdanınızla zincire imzalar. Hasar

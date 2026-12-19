@@ -9,7 +9,7 @@
 ## Demo akışı (yaklaşık 2 dakika)
 
 1. Ana sayfa: sağdaki kod her blokta değişiyor. "Bu kodu kimse önceden bilemez."
-2. **Teslim kaydı:** Kiralık bir ekipmanın plakasını/seri numarasını girin. Kayıtta çiziği gösterin, ekrandaki kodu kâğıda yazıp kadraja tutun. Sağ panelde her saniyenin kaç ms'de mühürlendiği akıyor.
+2. **Teslim kaydı:** Kiralık bir ekipmanın plakasını/seri numarasını girin. Ekrandaki "Şimdi: Ön / Sağ yan…" yönlendirmesini izleyerek aracın etrafında dönün; çiziği gösterin, kodu kâğıda yazıp kadraja tutun. Sağ panelde her saniyenin kaç ms'de mühürlendiği akıyor.
 3. **Karşı taraf onayı:** Salondan bir gönüllü QR'ı kendi telefonuyla okutup "Gördüm, onaylıyorum"a bassın. Onay kayıt ekranına düşer. İşlemi explorer'da açın.
 4. **İade kaydı:** "İade kaydı yap" ile aynı plakayla kısa bir kayıt. Önce yanlış plakayı yazıp uyarıyı gösterin: kontrat bunu reddediyor.
 5. **Karşılaştırma:** İki video da "birebir aynı". Teslim videosunda çiziğin göründüğü saniyeye ve o saniyenin mühür bloğuna tıklayın: "Bu çizik teslimde vardı; bu saniye şu blokta mühürlendi ve karşı taraf onayladı."

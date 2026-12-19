@@ -8,7 +8,7 @@ Sorun: kiralamada en sık anlaşmazlık teslim ve iadedeki hasar. Kiracının ç
 
 ## Akış
 
-1. **Teslim kaydı.** Tarayıcıda kamera açılır, plaka girilir. `MediaRecorder` videoyu 1 saniyelik parçalara böler. Her parçanın SHA-256 özeti tarayıcıda hesaplanır ve hemen bir Monad işlemiyle (`seal`) zincire yazılır. Video cihazdan çıkmaz.
+1. **Teslim kaydı.** Tarayıcıda kamera açılır, plaka girilir. Kroki çekim sırasını gösterir; kayıt sırasında ekranda "Şimdi: Sağ yan" gibi bir yönlendirme belirir. `MediaRecorder` videoyu 1 saniyelik parçalara böler. Her parçanın SHA-256 özeti tarayıcıda hesaplanır ve hemen bir Monad işlemiyle (`seal`) zincire yazılır. Video cihazdan çıkmaz.
 2. **Canlılık kodu.** 5 saniyede bir, son Monad bloğunun hash'inden türetilen 4 haneli kod ekranda belirir. Kullanıcı kodu kâğıda yazıp kadraja tutar ve sesli okur. Kod blok üretilmeden önce bilinemez; önceden çekilmiş bir görüntüde olamaz.
 3. **Kapanış ve karşı taraf onayı.** Kök özet (`rootHash`) yazılır. Ekranda QR belirir; karşı taraf kendi telefonuyla okutup `acknowledge` ile aynı kök özeti imzalar. Onay kayıt ekranında görünür.
 4. **İade kaydı.** Aynı plakayla açılır. Kontrat iadeyi yalnızca kapanmış, aynı varlık özetine sahip ve daha önce iadesi alınmamış bir teslim kaydına bağlar.
@@ -38,7 +38,7 @@ Plakanın kendisi zincire yazılmaz; `keccak256("muhur:asset:" + normalize(plaka
 
 ## Bilinen sınırlar
 
-- Kadraj dışını göremez. Bu yüzden çekim sırası sabit: dört köşe, tavan ve camlar, iç mekân, gösterge.
+- Kadraj dışını göremez. Bu yüzden çekim sırası sabit ve kayıt ekranı yönlendirir: ön, sağ yan, arka, sol yan, iç mekân, gösterge; her nokta 5 saniye ve kendi canlılık koduyla.
 - Hasarın kimden olduğuna karar vermez. Karar taraflarda, eksperde, hakem heyetinde kalır; onlara tartışmasız bir başlangıç kaydı verir.
 - Tarayıcı, kameranın gerçek olduğunu donanım düzeyinde kanıtlayamaz. Kâğıda yazılan kod önceden çekilmiş görüntüyü dışarıda bırakır. Sonraki adım: cihaz doğrulamalı yerel uygulama (Play Integrity / App Attest) ve C2PA.
 - Onaylayan adresin kime ait olduğu zincir dışında kalır. Gerçek üründe telefon doğrulaması ya da taraf adresinin önceden belirlenmesi gerekir.
