@@ -13,7 +13,7 @@ Sorun: kiralamada en sık anlaşmazlık teslim ve iadedeki hasar. Kiracının ç
 ## Akış
 
 1. **Teslim kaydı.** Tarayıcıda kamera açılır, plaka girilir. Kroki çekim sırasını gösterir; kayıt sırasında ekranda "Şimdi: Sağ yan" gibi bir yönlendirme belirir. `MediaRecorder` videoyu 1 saniyelik parçalara böler. Her parçanın SHA-256 özeti tarayıcıda hesaplanır ve hemen bir Monad işlemiyle (`seal`) zincire yazılır. Video cihazdan çıkmaz.
-2. **Canlılık kodu.** 5 saniyede bir, son Monad bloğunun hash'inden türetilen 4 haneli kod ekranda belirir. Kullanıcı kodu kâğıda yazıp kadraja tutar ve sesli okur. Kod blok üretilmeden önce bilinemez; önceden çekilmiş bir görüntüde olamaz.
+2. **Canlılık kodu.** 15 saniyede bir, son Monad bloğunun hash'inden türetilen 4 haneli kod ekranda belirir. Kullanıcı kodu kâğıda yazıp kadraja tutar ve sesli okur. Kod blok üretilmeden önce bilinemez; önceden çekilmiş bir görüntüde olamaz.
 3. **Kapanış ve karşı taraf onayı.** Kök özet (`rootHash`) yazılır. Ekranda QR belirir; karşı taraf kendi telefonuyla okutup `acknowledge` ile aynı kök özeti imzalar. Onay kayıt ekranında görünür.
 4. **İade kaydı.** Aynı plakayla açılır. Kontrat iadeyi yalnızca kapanmış, aynı varlık özetine sahip ve daha önce iadesi alınmamış bir teslim kaydına bağlar.
 5. **Doğrulama ve karşılaştırma.** Link açılır; oturum durumu kontrat depolamasından, mühürler olaylardan okunur. Video dosyası sayfaya bırakılır, zincirdeki boyutlara göre bölünüp tarayıcıda hash'lenir. Sonuç saniye saniye gösterilir. Karşılaştırma sayfası teslim ve iadeyi yan yana açar.
