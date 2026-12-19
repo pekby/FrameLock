@@ -13,7 +13,8 @@ import { KIND_TESLIM, kindNum, readSession, recordedFiles, useSession, type Kind
 import { fmtMon, fundFromInjected, getBalance, getBurner, requestFunding } from '../lib/wallet'
 
 const MAX_SECONDS = 30
-const CHALLENGE_EVERY = 5
+/** Kod 15 saniyede bir değişir: kâğıda yazıp kadraja tutmaya vakit kalsın (30 sn kayıtta 2 kod). */
+const CHALLENGE_EVERY = 15
 const MIME_CANDIDATES = [
   'video/webm;codecs=vp9,opus',
   'video/webm;codecs=vp8,opus',
@@ -47,6 +48,33 @@ interface Done {
   file: File
   root: Hex
   assetQuery: string
+}
+
+/**
+ * Kayıt sonrası oynatıcı. MediaRecorder'ın WebM dosyasında süre bilgisi olmadığından (Infinity) bazı
+ * tarayıcılar siyah ekran gösterir; süreyi hesaplatıp ilk kareye konumlanır.
+ */
+function PlaybackVideo({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    const onMeta = () => {
+      if (!Number.isFinite(v.duration)) {
+        const onTime = () => {
+          v.removeEventListener('timeupdate', onTime)
+          v.currentTime = 0.1
+        }
+        v.addEventListener('timeupdate', onTime)
+        v.currentTime = 1e101
+      } else {
+        v.currentTime = 0.1
+      }
+    }
+    v.addEventListener('loadedmetadata', onMeta)
+    return () => v.removeEventListener('loadedmetadata', onMeta)
+  }, [src])
+  return <video ref={ref} src={src} controls playsInline preload="auto" className="camera-video playback" />
 }
 
 function pickMime(): string {
@@ -306,6 +334,7 @@ export default function Record() {
       recordedFiles.set(sealer.sid, file)
       saveRecent({ sid: sealer.sid, kind: k, asset: plate, at: Date.now() })
       setDone({ sid: sealer.sid, url: URL.createObjectURL(file), file, root, assetQuery: plate ? `a=${plate}` : '' })
+      if (videoRef.current) videoRef.current.srcObject = null
       setPhase('done')
       streamRef.current?.getTracks().forEach((t) => t.stop())
       refreshBalance()
@@ -401,9 +430,9 @@ export default function Record() {
       <div className="record-main">
         <div className={`camera ${phase === 'recording' ? 'live' : ''}`}>
           {phase === 'done' && done ? (
-            <video src={done.url} controls playsInline className="camera-video" />
+            <PlaybackVideo key="playback" src={done.url} />
           ) : (
-            <video ref={videoRef} muted playsInline className="camera-video" />
+            <video key="live" ref={videoRef} muted playsInline className="camera-video" />
           )}
 
           {phase === 'setup' && (
@@ -569,14 +598,14 @@ export default function Record() {
                   )}
                 </div>
                 <div className="done-actions">
-                  <a className="btn primary" href={done.url} download={done.file.name}>
-                    Videoyu indir
-                  </a>
                   {canShare && (
-                    <button className="btn" onClick={() => navigator.share({ files: [done.file], title: 'Mühür kaydı' }).catch(() => {})}>
-                      Dosyayı paylaş
+                    <button className="btn primary" onClick={() => navigator.share({ files: [done.file], title: 'Mühür kaydı' }).catch(() => {})}>
+                      Galeriye kaydet ya da paylaş
                     </button>
                   )}
+                  <a className={`btn${canShare ? '' : ' primary'}`} href={done.url} download={done.file.name}>
+                    Videoyu indir
+                  </a>
                   <button
                     className="btn"
                     onClick={async () => {
@@ -605,7 +634,8 @@ export default function Record() {
                 </div>
               </div>
               <p className="hint">
-                Dosyayı karşı tarafa AirDrop, Bluetooth ya da dosya olarak gönderin. Mesajlaşma uygulamaları videoyu yeniden sıkıştırırsa dosya mühürle
+                Telefonda "Galeriye kaydet ya da paylaş" menüsünden Galeri ya da Dosyalar'ı seçin; indirilen dosya da İndirilenler klasörüne gider.
+                Karşı tarafa AirDrop, Bluetooth ya da dosya olarak gönderin. Mesajlaşma uygulamaları videoyu yeniden sıkıştırırsa dosya mühürle
                 uyuşmaz.
               </p>
             </div>
