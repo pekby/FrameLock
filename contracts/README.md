@@ -20,7 +20,7 @@ Her saniyelik video parçasının SHA-256 özetini olay (event) olarak zincire y
 
 ```bash
 npm install
-npm test        # solc ile derler, yerel zincirde 6 test koşar
+npm test        # solc ile derler, yerel zincirde 11 test koşar
 ```
 
 ## Monad testnet'e deploy
