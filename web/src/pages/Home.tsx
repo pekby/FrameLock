@@ -75,16 +75,26 @@ export default function Home() {
       <section className="hero-band">
         <div className="hero">
           <div className="hero-text">
-            <h1>Teslimde ne gördüyseniz, iadede o konuşulsun.</h1>
+            <h1>
+              <span className="hl-cream">Teslimde ne gördüyseniz,</span> <span className="hl-gold">iadede o konuşulsun.</span>
+            </h1>
             <p className="lead">
               Kiralık aracı teslim alırken etrafında dönerek çektiğiniz video, çekim sürerken saniye saniye Monad'a mühürlenir. Karşı taraf kendi
               telefonundan onaylar. İadede iki kayıt yan yana açılır ve "bu çizik zaten vardı" tartışması kanıta dayanır.
             </p>
             <div className="cta">
               <Link className="btn sun big" to="/kaydet">
+                <svg className="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="2.5" y="6" width="13" height="12" rx="2.5" />
+                  <path d="M15.5 10.5 L21.5 7 V17 L15.5 13.5" />
+                </svg>
                 Teslim kaydı başlat
               </Link>
               <Link className="btn on-dark big" to="/dogrula">
+                <svg className="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 12.2 L11 15 L16.2 9.5" />
+                </svg>
                 Bir kaydı doğrula
               </Link>
             </div>
