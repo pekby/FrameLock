@@ -5,6 +5,8 @@
 Sorun: kiralamada en sık anlaşmazlık teslim ve iadedeki hasar. Kiracının çektiği fotoğrafın ya da şirketin kendi uygulamasındaki kaydın kanıt değeri tartışmalı: "Bu video eski", "sonradan çekildi", "kesilmiş". Mühür bu tartışmayı bitirir; hasara karar vermez.
 
 > Monad Blitz hackathon projesi. Sunum notları ve zor sorulara cevaplar: [SUNUM.md](SUNUM.md)
+>
+> **Monad testnet kontratı:** `0x3d524bfef6c241b71d9ef56c08c5b61b77ffbd60` (blok 89502707). Adres `web/.env.production` dosyasında; Vercel derlemesi bunu otomatik kullanır.
 
 ## Akış
 
