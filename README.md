@@ -1,36 +1,61 @@
 # Mühür
 
-**Videonuz çekilirken her saniyesi Monad'a mühürlenir.** Karşı tarafa giden tek bir link, videonun oynanıp oynanmadığını ve hangi saniyede oynandığını gösterir.
+**Araç ve ekipman kiralamasında teslim ve iade kaydı.** Teslim videosunun her saniyesi, çekim sürerken Monad'a mühürlenir. Karşı taraf kendi telefonundan onaylar. İade kaydı yalnızca aynı plakalı, kapanmış teslim kaydına bağlanır ve iki video yan yana doğrulanır.
 
-Araç teslimi, kargo kutusu açılışı, ev çıkışı, sigorta hasarı: "Bu video eski", "kesilmiş", "yapay zekâyla oynanmış" kavgalarını bitirmek için.
+Sorun: kiralamada en sık anlaşmazlık teslim ve iadedeki hasar. Kiracının çektiği fotoğrafın ya da şirketin kendi uygulamasındaki kaydın kanıt değeri tartışmalı: "Bu video eski", "sonradan çekildi", "kesilmiş". Mühür bu tartışmayı bitirir; hasara karar vermez.
 
-> Monad Blitz hackathon projesi. Yol haritası, demo senaryosu ve bilinen sınırlar: [ROADMAP.md](ROADMAP.md)
+> Monad Blitz hackathon projesi. Sunum notları ve zor sorulara cevaplar: [SUNUM.md](SUNUM.md)
 
-## Nasıl çalışır?
+## Akış
 
-1. **Kaydet** — Tarayıcıdan kamera açılır. `MediaRecorder` videoyu 1 saniyelik parçalara böler. Her parçanın SHA-256 özeti tarayıcıda hesaplanır ve hemen bir Monad işlemiyle (`seal`) zincire yazılır. Video cihazdan çıkmaz.
-2. **Canlılık kodu** — 5 saniyede bir, son Monad bloğunun hash'inden türetilen 4 haneli bir kod ekranda belirir; kullanıcı kodu sesli okur. Kod, blok üretilmeden önce bilinemez. Bu yüzden o saniyeler "kod bloğu ile mühür bloğu arasında" çekilmiş demektir.
-3. **Kapat** — Tüm parçaların zincirlenmiş özeti (`rootHash`) yazılır. Video indirilir, doğrulama linki üretilir.
-4. **Doğrula** — Link açılır, oturumun olayları zincirden okunur. Video dosyası sayfaya bırakılır, olaylardaki boyutlara göre bölünüp tarayıcıda hash'lenir. Sonuç saniye saniye gösterilir (eşleşiyor / değiştirilmiş / eksik) ve kod pencereleri listelenir.
+1. **Teslim kaydı.** Tarayıcıda kamera açılır, plaka girilir. `MediaRecorder` videoyu 1 saniyelik parçalara böler. Her parçanın SHA-256 özeti tarayıcıda hesaplanır ve hemen bir Monad işlemiyle (`seal`) zincire yazılır. Video cihazdan çıkmaz.
+2. **Canlılık kodu.** 5 saniyede bir, son Monad bloğunun hash'inden türetilen 4 haneli kod ekranda belirir. Kullanıcı kodu kâğıda yazıp kadraja tutar ve sesli okur. Kod blok üretilmeden önce bilinemez; önceden çekilmiş bir görüntüde olamaz.
+3. **Kapanış ve karşı taraf onayı.** Kök özet (`rootHash`) yazılır. Ekranda QR belirir; karşı taraf kendi telefonuyla okutup `acknowledge` ile aynı kök özeti imzalar. Onay kayıt ekranında görünür.
+4. **İade kaydı.** Aynı plakayla açılır. Kontrat iadeyi yalnızca kapanmış, aynı varlık özetine sahip ve daha önce iadesi alınmamış bir teslim kaydına bağlar.
+5. **Doğrulama ve karşılaştırma.** Link açılır; oturum durumu kontrat depolamasından, mühürler olaylardan okunur. Video dosyası sayfaya bırakılır, zincirdeki boyutlara göre bölünüp tarayıcıda hash'lenir. Sonuç saniye saniye gösterilir. Karşılaştırma sayfası teslim ve iadeyi yan yana açar.
+
+## Kontrattaki kurallar (`MuhurRegistry.sol`)
+
+| Fonksiyon | Kural |
+|---|---|
+| `open(sid, kind, assetRef, pairSid, mime)` | Teslim (`kind=0`) eşleşmesiz açılır. İade (`kind=1`) yalnızca kapanmış, aynı `assetRef`'li bir teslime bağlanır; her teslimin tek iadesi olur ve eşleşme iki yönde yazılır. |
+| `seal(sid, index, chunkHash, size, challengeBlock)` | Yalnızca oturumu açan cüzdan, kapanmadan önce. Depolamaya yazmaz, olay yayar. Sıra şartı yok; geciken mühür sonradan gelebilir. |
+| `close(sid, count, rootHash)` | Sayı, kök özet ve kapanış bloğu depolamaya yazılır. |
+| `acknowledge(sid, rootHash)` | Kapanmış kayıtta, kaydı yapan dışındaki biri, kök özet eşleşiyorsa, bir kez. |
+
+Plakanın kendisi zincire yazılmaz; `keccak256("muhur:asset:" + normalize(plaka))` yazılır. Linkte plaka varsa sayfa özeti yeniden hesaplayıp eşleşmeyi gösterir.
+
+Ölçülen gaz: `open` teslim ~73.700, `open` iade ~120.700, `seal` ~27.800, `acknowledge` ~33.800. Monad ücreti gaz limitine göre kestiği için limitler tahminin %30 üstünde sıkı tutulur.
 
 ## Neden Monad?
 
 | | |
 |---|---|
-| **Saniyede bir işlem** | 30 sn'lik video ≈ 32 işlem. 300 ms'lik bloklar ve düşük ücretle video akarken mühürlenebiliyor. |
-| **Dar canlılık penceresi** | Kod bloğu → ilk mühür arası birkaç blok. Videonun ne zaman çekildiği saniyeler içinde sınırlanıyor. |
-| **`eth_sendRawTransactionSync`** | Her mühür tek çağrıda gönderilip makbuzu alınıyor. Kayıt ekranı her saniyenin kaç ms'de kesinleştiğini canlı gösteriyor. |
-| **Paralellik dostu kontrat** | `seal()` ortak bir sayaca yazmaz, sadece olay yayar. Aynı anda kayıt yapan kullanıcılar birbirini bloklamaz. |
+| **Dar kanıt penceresi** | Kodun göründüğü saniye, kod bloğu ile mühür bloğu arasında çekilmiş olmalı. 300 ms blok ve 600 ms kesinlikle bu aralık insanın tepki süresine iner; 2 sn bloklu bir L2'de birkaç kat, 12 sn'lik bloklarda on kat genişler. |
+| **Tarafsız saat** | Çoğu L2'de işlemleri tek bir operatörün sıralayıcısı dizer. Delilin değeri zamanı kimsenin kontrol etmemesinde. Monad bu hızı merkezi sıralayıcı olmadan, konsensüsle verir. |
+| **`eth_sendRawTransactionSync`** | Her mühür tek çağrıda gönderilip makbuzu alınır. Kayıt ekranı her saniyenin kaç ms'de kesinleştiğini canlı gösterir. |
+| **Paralel yürütmeye uygun** | Global sayaç ya da ortak slot yok; her yazma kendi oturumunun slotlarına gider. Bir filonun bütün teslimleri aynı anda mühürlense de işlemler birbirine çakışmaz. |
+
+## Bilinen sınırlar
+
+- Kadraj dışını göremez. Bu yüzden çekim sırası sabit: dört köşe, tavan ve camlar, iç mekân, gösterge.
+- Hasarın kimden olduğuna karar vermez. Karar taraflarda, eksperde, hakem heyetinde kalır; onlara tartışmasız bir başlangıç kaydı verir.
+- Tarayıcı, kameranın gerçek olduğunu donanım düzeyinde kanıtlayamaz. Kâğıda yazılan kod önceden çekilmiş görüntüyü dışarıda bırakır. Sonraki adım: cihaz doğrulamalı yerel uygulama (Play Integrity / App Attest) ve C2PA.
+- Onaylayan adresin kime ait olduğu zincir dışında kalır. Gerçek üründe telefon doğrulaması ya da taraf adresinin önceden belirlenmesi gerekir.
+- Video bir platformda yeniden sıkıştırılırsa hash'ler uyuşmaz. Dosya AirDrop, Bluetooth ya da dosya olarak paylaşılmalı. iPhone Safari (MP4 parçaları) gerçek cihazda henüz test edilmedi.
+- Dosya cihazda kalır; kaybolabilir ya da gösterilmeyebilir. Sonraki adım: tarayıcıda şifrelenip içerik adresli depoya yükleme, anahtar linkin `#` kısmında.
 
 ## Depo yapısı
 
 ```
-contracts/   MuhurRegistry.sol · solc-js ile derleme · yerel zincirde testler · deploy scripti
+contracts/   MuhurRegistry.sol, solc-js ile derleme, yerel zincirde 11 test, deploy scripti
 web/         Vite + React + TypeScript + viem
-  src/lib/     muhur.ts (hash zinciri, canlılık kodu, doğrulama — testli), sealer.ts, chain.ts, wallet.ts
-  src/pages/   Home (Monad vitrini) · Record (Kaydet) · Verify (Doğrula)
-  api/fund.ts  Vercel fonksiyonu: tarayıcı cüzdanına testnet MON gönderir
-ROADMAP.md   plan, demo senaryosu, sınırlar
+  src/lib/        muhur.ts (hash zinciri, canlılık kodu, doğrulama, plaka özeti; testli), session.ts, sealer.ts, chain.ts, wallet.ts
+  src/pages/      Home, Record (teslim/iade), Ack (karşı taraf onayı), Verify, Compare
+  src/components/ SessionPanel, AckQr, Plate
+  api/fund.ts     Vercel fonksiyonu: tarayıcı cüzdanına testnet MON gönderir (gaz sponsorluğu)
+ROADMAP.md   ilk plan
+SUNUM.md     sunum akışı ve zor sorular
 ```
 
 ## Hızlı kurulum (takım için)
@@ -39,7 +64,7 @@ ROADMAP.md   plan, demo senaryosu, sınırlar
 ```bash
 cd contracts
 npm install
-npm test                          # 6 test
+npm test                          # 11 test
 PRIVATE_KEY=0x... npm run deploy  # adresi not al
 ```
 Remix ile deploy için: [contracts/README.md](contracts/README.md). Private key'i asla repoya ya da sohbete yazmayın.
@@ -58,7 +83,7 @@ cd web
 cp .env.example .env.local        # VITE_REGISTRY_ADDRESS'i doldur
 npm install
 npm run dev                       # http://localhost:5173
-npm test                          # 12 test
+npm test                          # 15 test
 ```
 Yerelde `/api/fund` çalışmaz. Kayıt sayfasındaki **"MetaMask'ten doldur"** butonuyla tarayıcı cüzdanını doldurabilirsiniz.
 
@@ -72,9 +97,4 @@ cd contracts && npx ganache --chain.chainId 10143 --chain.hardfork shanghai --wa
 cd contracts && PRIVATE_KEY=0x<ganache-hesap-0> RPC_URL=http://127.0.0.1:8545 npm run deploy
 cd ../web && VITE_MONAD_RPC=http://127.0.0.1:8545 VITE_REGISTRY_ADDRESS=0x<adres> npm run dev
 ```
-Bu kurulumla doğrulandı: orijinal video → "birebir aynı, kök özet doğrulandı"; tek baytı değişmiş kopya → "3. saniye değiştirilmiş"; ortasından kesilmiş kopya → "2. saniyeden itibaren uyuşmuyor".
-
-## Bilinen sınırlar
-- Video bir platformda yeniden sıkıştırılırsa hash'ler uyuşmaz. Orijinal dosya Mühür linkiyle paylaşılmalı.
-- Tarayıcı, kameranın gerçek olduğunu donanım düzeyinde kanıtlayamaz. Yol haritasında yerel uygulama + cihaz doğrulama var.
-- Kanıt değeri güçlüdür ama "mahkemede kesin delil" iddiası taşımaz.
+Bu kurulumla Chrome'un sahte kamerasıyla doğrulandı: teslim kaydı (7 sn) → kaydı yapan cihazdan onay denemesi engellendi → ikinci tarayıcıdan karşı taraf onayı, kayıt ekranında göründü → yanlış plakayla iade engellendi → doğru plakayla iade (5 sn) → karşılaştırma sayfasında iki video da "birebir aynı, kök özet doğrulandı". Önceki sürümde ayrıca: tek baytı değişmiş kopya → "3. saniye değiştirilmiş"; ortasından kesilmiş kopya → "2. saniyeden itibaren uyuşmuyor".
