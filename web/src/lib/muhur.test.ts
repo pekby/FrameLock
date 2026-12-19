@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { toHex, type Hex } from 'viem'
 import {
+  assetRefOf,
   challengeCode,
   challengeWindows,
+  extractSid,
+  normalizeAsset,
   rootOf,
   sha256,
   verifyBytes,
@@ -151,5 +154,23 @@ describe('challengeWindows', () => {
     expect(w[0].windowBlocks).toBe(15n)
     expect(w[0].firstSealBlock).toBe(1003n)
     expect(w[0].firstWindowBlocks).toBe(3n)
+  })
+})
+
+describe('varlık özeti', () => {
+  it('plaka yazımları aynı özete gider', () => {
+    expect(normalizeAsset(' 34 abc 123 ')).toBe('34ABC123')
+    expect(normalizeAsset('34-AbC-123')).toBe('34ABC123')
+    expect(normalizeAsset('06 şğı 9')).toBe('06SGI9')
+    expect(assetRefOf('34 abc 123')).toBe(assetRefOf('34ABC123'))
+    expect(assetRefOf('34ABC123')).not.toBe(assetRefOf('34ABC124'))
+  })
+  it('boş etiket sıfır özettir', () => {
+    expect(assetRefOf('  - ')).toBe(ZERO_HASH)
+  })
+  it('linkten oturum kimliği çıkarılır', () => {
+    const sid = `0x${'Ab'.repeat(32)}`
+    expect(extractSid(`https://x.app/#/v/${sid}?a=34ABC123`)).toBe(sid.toLowerCase())
+    expect(extractSid('bozuk')).toBeNull()
   })
 })

@@ -212,3 +212,28 @@ function hexToBytes(hex: Hex): Uint8Array {
   for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16)
   return out
 }
+
+/**
+ * Plaka/seri no normalleştirme: büyük harf, yalnızca A-Z ve 0-9.
+ * "34 abc 123" ve "34-ABC-123" aynı varlık sayılır.
+ */
+export function normalizeAsset(label: string): string {
+  const map: Record<string, string> = { Ç: 'C', Ğ: 'G', İ: 'I', I: 'I', Ö: 'O', Ş: 'S', Ü: 'U', ı: 'I', i: 'I' }
+  return label
+    .replace(/[ÇĞİÖŞÜıi]/g, (c) => map[c] ?? c)
+    .toUpperCase()
+    .replace(/[ÇĞÖŞÜ]/g, (c) => map[c] ?? c)
+    .replace(/[^A-Z0-9]/g, '')
+}
+
+/** Zincirdeki varlık özeti. Boş etiket için sıfır özet. Plaka metni zincire yazılmaz, yalnızca özeti. */
+export function assetRefOf(label: string): Hex {
+  const n = normalizeAsset(label)
+  return n ? keccak256(toHex(`muhur:asset:${n}`)) : ZERO_HASH
+}
+
+/** Bir linkten ya da metinden oturum kimliğini (0x + 64 hex) çıkarır. */
+export function extractSid(text: string): Hex | null {
+  const m = text.match(/0x[0-9a-fA-F]{64}/)
+  return m ? (m[0].toLowerCase() as Hex) : null
+}
