@@ -9,7 +9,7 @@ export const chain = monadTestnet
  * salonda herkes aynı IP'den bağlanınca 429 dönebilir. Bu yüzden sırayla yedeklere geçilir.
  * VITE_MONAD_RPC virgülle ayrılmış bir liste olabilir; verilirse yalnızca o liste kullanılır.
  */
-const DEFAULT_RPCS = ['https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com', 'https://rpc.ankr.com/monad_testnet']
+const DEFAULT_RPCS = ['https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com', 'https://rpc.ankr.com/monad_testnet', 'https://monad-testnet.drpc.org']
 export const RPC_URLS: string[] = (import.meta.env.VITE_MONAD_RPC as string | undefined)
   ? (import.meta.env.VITE_MONAD_RPC as string).split(',').map((u) => u.trim()).filter(Boolean)
   : DEFAULT_RPCS
